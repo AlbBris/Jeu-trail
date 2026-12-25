@@ -1,5 +1,54 @@
-const CACHE='trail-run-v73-original-art-20261120';
-const ASSETS=['./assets/trail-run-home-v73-illustre.svg?v=73','./assets/trail-run-home-v71.svg?v=72','./assets/trail-run-forest.svg','./assets/millau/storyboard-1.webp','./assets/millau/storyboard-2.webp','./assets/millau/storyboard-3.webp','./assets/millau/storyboard-4.webp','./assets/millau/storyboard-5.webp','./side-v58.html','./side-v57.html','./assets/millau/panorama-1.webp','./assets/millau/panorama-2.webp','./assets/millau/panorama-3.webp','./assets/millau/panorama-4.webp','./assets/millau/panorama-5.webp','./assets/millau/vallee-1.webp','./assets/millau/vallee-2.webp','./assets/millau/vallee-3.webp','./assets/millau/vallee-4.webp','./assets/millau/vallee-5.webp','./sprites/coureur-animations.png?v=72','./side-v52.html','./side-v53.html','./side-v54.html','./side-v55.html','./side-v56.html','./','./index.html','./atelier-perso.html','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./explorer-v3.html','./runner-v28.html','./side-v31.html','./side-v35.html','./side-v36.html','./side-v37.html','./side-v38.html','./side-v39.html','./side-v40.html','./side-v41.html','./side-v42.html','./side-v43.html','./side-v44.html','./side-v45.html','./side-v46.html','./side-v47.html','./side-v48.html','./side-v49.html','./side-v50.html','./side-v51.html'];
-self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting())));
-self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',event=>{const request=event.request;if(request.method!=='GET'||new URL(request.url).origin!==self.location.origin)return;const isDocument=request.mode==='navigate'||new URL(request.url).pathname.endsWith('.html');if(isDocument){event.respondWith(fetch(request,{cache:'no-store'}).then(response=>{if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(request,copy)).catch(()=>{})}return response}).catch(()=>caches.match(request).then(cached=>cached||caches.match('./index.html'))));return}event.respondWith(caches.match(request).then(cached=>cached||fetch(request).then(response=>{if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(request,copy)).catch(()=>{})}return response}))});
+const CACHE='trail-run-v80-20261225';
+const core=['./','./index.html','./game.js?v=80','./trail.css?v=80','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./atelier-perso.html','./sprites/coureur-animations.png?v=56'];
+const scenes=[
+ "./assets/Female.webp",
+ "./assets/Male.webp",
+ "./assets/boots.webp",
+ "./assets/diago.webp",
+ "./assets/forest.webp",
+ "./assets/forest_back.webp",
+ "./assets/forest_dirt.png",
+ "./assets/forest_obstacles.webp",
+ "./assets/gear-0.webp",
+ "./assets/gear-1.webp",
+ "./assets/gear-2.webp",
+ "./assets/gear-3.webp",
+ "./assets/gear-4.webp",
+ "./assets/gear-5.webp",
+ "./assets/lyon.webp",
+ "./assets/millau.webp",
+ "./assets/sancy.webp",
+ "./assets/summit.webp",
+ "./assets/utmb.webp",
+ "./assets/sand.webp",
+ "./assets/valley.webp",
+ "./assets/millau/panorama-1.webp?v=61",
+ "./assets/millau/panorama-2.webp?v=61",
+ "./assets/millau/panorama-3.webp?v=61",
+ "./assets/millau/panorama-4.webp?v=61",
+ "./assets/millau/panorama-5.webp?v=61"
+];
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+ const cache=await caches.open(CACHE);
+ await cache.addAll([...core,...scenes].map(url=>new Request(url,{cache:'reload'})));
+ await self.skipWaiting();
+})()));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+ for(const key of await caches.keys())if(key.startsWith('trail-run-')&&key!==CACHE)await caches.delete(key);
+ await self.clients.claim();
+})()));
+self.addEventListener('fetch',event=>{
+ const req=event.request;
+ if(req.method!=='GET'||!req.url.startsWith(self.registration.scope))return;
+ event.respondWith((async()=>{
+  const cache=await caches.open(CACHE);
+  if(req.mode==='navigate'){
+   try{
+    const live=await fetch(req,{cache:'no-store'});
+    if(live.ok)return live;
+   }catch{}
+   return await cache.match(req,{ignoreSearch:true})||cache.match('./index.html');
+  }
+  return await cache.match(req)||fetch(req);
+ })());
+});
